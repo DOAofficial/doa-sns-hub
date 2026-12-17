@@ -288,6 +288,9 @@ async function fetchLatestXFromYahoo() {
         "direct=" + directIds.length,
         "records=" + records.length
       );
+      if (query === "from:" + X_HANDLE) {
+        console.log("Yahoo realtime sample:", JSON.stringify(records.slice(0, 3)));
+      }
     } catch (err) {
       console.warn(
         "Yahoo realtime query failed:",
