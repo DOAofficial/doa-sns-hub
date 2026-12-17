@@ -55,7 +55,7 @@ function mergeAppsScriptItems(existing, items) {
   const map = new Map(existing.map((p) => [p.platform, p]));
   for (const item of Array.isArray(items) ? items : []) {
     const platform = platformKey(item?.sns);
-    if (!platform || platform === "x") continue;
+    if (!platform) continue;
 
     const status = String(item?.status || "");
     const excerpt = normalizeText(item?.title, 220);
@@ -189,6 +189,37 @@ function xPostFromTweet(tweet, fallbackId = "") {
   };
 }
 
+function extractDirectXStatusIds(htmlRaw) {
+  const normalized = String(htmlRaw || "")
+    .replace(/\\u002F/gi, "/")
+    .replace(/\\\//g, "/")
+    .replace(/&amp;/g, "&");
+
+  const handle = X_HANDLE.replace(/[.*+?^${}()|[\]\\]/g, "\\function extractYahooTweetRecords(htmlRaw) {");
+  const patterns = [
+    new RegExp(
+      "https?://(?:www\\.)?(?:x\\.com|twitter\\.com)/" +
+        handle +
+        "/status/(\\d+)",
+      "gi"
+    ),
+    new RegExp(
+      "(?:x\\.com|twitter\\.com)%2F" +
+        handle +
+        "%2Fstatus%2F(\\d+)",
+      "gi"
+    ),
+  ];
+
+  const ids = [];
+  for (const pattern of patterns) {
+    let match;
+    while ((match = pattern.exec(normalized))) {
+      if (!ids.includes(match[1])) ids.push(match[1]);
+    }
+  }
+  return ids;
+}
 function extractYahooTweetRecords(htmlRaw) {
   const match = htmlRaw.match(
     /<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i
@@ -221,6 +252,7 @@ function extractYahooTweetRecords(htmlRaw) {
 
 async function fetchLatestXFromYahoo() {
   const queries = [
+    "from:" + X_HANDLE,
     "@" + X_HANDLE,
     X_HANDLE,
     '"Club D.O.A/大宮ホストクラブ"',
@@ -237,6 +269,11 @@ async function fetchLatestXFromYahoo() {
           encodeURIComponent(query) +
           "&ei=UTF-8"
       );
+      const directIds = extractDirectXStatusIds(html);
+      for (const id of directIds) {
+        if (!candidateIds.includes(id)) candidateIds.push(id);
+      }
+
       const records = extractYahooTweetRecords(html);
       for (const record of records) {
         const id = String(record.tweetId || "");
@@ -244,6 +281,13 @@ async function fetchLatestXFromYahoo() {
         if (!candidateIds.includes(id)) candidateIds.push(id);
         yahooFallback.set(id, record);
       }
+
+      console.log(
+        "Yahoo realtime candidates:",
+        query,
+        "direct=" + directIds.length,
+        "records=" + records.length
+      );
     } catch (err) {
       console.warn(
         "Yahoo realtime query failed:",
@@ -266,7 +310,7 @@ async function fetchLatestXFromYahoo() {
   const matches = [];
   let lastErr;
 
-  for (const id of candidateIds.slice(0, 40)) {
+  for (const id of candidateIds.slice(0, 100)) {
     try {
       const tweet = await hydrateTweetById(id);
       if (
