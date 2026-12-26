@@ -296,7 +296,7 @@ const CONFIG = {
       sns: {
         instagram: "https://www.instagram.com/shuuuu_doa?bqrl=eTAxbm1oMnB5dTdw&utm_source=qr",
         tiktok: "https://lite.tiktok.com/t/ZS9aAuEvhm42a-sSWiJ/",
-        youtube: "",
+        youtube: "https://youtube.com/@d.o.a5924?si=h-OdCObSNFOSLBFz",
         x: "https://x.com/shu_doa?s=11&t=gOgP-bf1uPsi5cRStOjSrg",
         threads: ""
       }
